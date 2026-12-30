@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   update:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted   # আপনার নিজের কম্পিউটার (বাংলাদেশি IP) ব্যবহার করবে
 
     steps:
       - uses: actions/checkout@v4
@@ -21,21 +21,30 @@ jobs:
           python-version: "3.x"
 
       - name: Make playlist
-        shell: bash
+        shell: powershell
         run: |
-          python -c "import requests" 2>/dev/null || python -m pip install --quiet requests
+          python -c "import requests" 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            python -m pip install --quiet --disable-pip-version-check requests
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
           python playlist.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Commit and push
-        shell: bash
+        shell: powershell
         run: |
           git config user.name "playlist-bot"
           git config user.email "playlist-bot@users.noreply.github.com"
           git add playlist.m3u
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-            exit 0
-          fi
-          git commit -m "playlist update"
-          git pull --rebase
-          git push
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "playlist update"
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            git pull --rebase
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            git push
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          exit 0
