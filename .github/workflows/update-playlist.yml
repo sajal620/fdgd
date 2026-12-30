@@ -2,7 +2,7 @@ name: Update Playlist
 
 on:
   schedule:
-    - cron: "0 * * * *"        # প্রতি ঘণ্টায় (token expiry ৩ ঘণ্টা, তাই safe margin)
+    - cron: "0 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -14,42 +14,29 @@ concurrency:
 
 jobs:
   update:
-    if: github.event.repository.private
-    runs-on: self-hosted
+    # if: github.event.repository.private   <-- এটা মুছে দিন
+    runs-on: ubuntu-latest                  # self-hosted বাদ, GitHub runner ব্যবহার করুন
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Ensure Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
 
       - name: Make playlist
-        shell: powershell
+        shell: bash
         run: |
-          python -c "import requests" 2>$null
-          if ($LASTEXITCODE -ne 0) {
-            python -m pip install --quiet --disable-pip-version-check requests
-            if ($LASTEXITCODE -ne 0) { exit 1 }
-          }
+          python -c "import requests" 2>/dev/null || python -m pip install --quiet requests
           python playlist.py
-          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Commit and push
-        shell: powershell
+        shell: bash
         run: |
           git config user.name "playlist-bot"
           git config user.email "playlist-bot@users.noreply.github.com"
           git add playlist.m3u
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          git diff --cached --quiet
-          if ($LASTEXITCODE -ne 0) {
-            git commit -m "playlist update"
-            if ($LASTEXITCODE -ne 0) { exit 1 }
-            git pull --rebase
-            if ($LASTEXITCODE -ne 0) { exit 1 }
-            git push
-            if ($LASTEXITCODE -ne 0) { exit 1 }
-          }
-          exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "playlist update"
+          git pull --rebase
+          git push
