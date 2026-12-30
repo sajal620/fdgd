@@ -16,7 +16,7 @@ HEADERS = {"User-Agent": "Mozilla/5.0"}
 PATTERN = re.compile(r'https?://[^\s"\'<>]+\.m3u8[^\s"\'<>]*')
 TOKEN_TAIL = re.compile(r'-(\d{9,11})-(\d{9,11})$')
 
-# token expire হওয়ার আগে কমপক্ষে এত সেকেন্ড থাকতে হবে, নাহলে warn
+# টোকেন expire হওয়ার আগে কমপক্ষে এত সেকেন্ড থাকতে হবে
 MIN_TTL_SECONDS = 300
 
 
@@ -38,11 +38,12 @@ def make_session():
 
 
 def token_ttl(url):
-    """URL-এর শেষে '-start-end' timestamp থাকলে expire পর্যন্ত কত সেকেন্ড বাকি তা দেয়।"""
+    """URL-এর শেষে থাকা timestamp থেকে expire পর্যন্ত কত সেকেন্ড বাকি তা বের করে।"""
     match = TOKEN_TAIL.search(url)
     if not match:
         return None
-    end = int(match.group(2))
+    # দুটি সংখ্যার মধ্যে বড়টি expiry time
+    end = max(int(match.group(1)), int(match.group(2)))
     return end - int(time.time())
 
 
@@ -53,7 +54,6 @@ def get_link(session, number):
     matches = PATTERN.findall(html)
     if not matches:
         return None
-    # প্রথম match নেওয়া হয়; দরকার হলে এখানে আরও specific logic বসান
     return matches[0].replace("&amp;", "&")
 
 
